@@ -5,13 +5,10 @@ const cacheName=prefix+version;
 const urls=new Set(files.map(f=>new URL(f,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(cacheName);
-  await c.addAll([...urls].map(url=>new Request(url,{cache:'reload'})));
+  try {await c.addAll([...urls].map(url=>new Request(url,{cache:'reload'})));} catch(err){await caches.delete(cacheName);throw err}
   await self.skipWaiting();
 })()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  for(const k of await caches.keys()) if(k.startsWith(prefix)&&k!==cacheName) await caches.delete(k);
-  await self.clients.claim();
-})()));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const u=new URL(e.request.url);
@@ -30,6 +27,11 @@ self.addEventListener('fetch',e=>{
   })());
 });
 self.addEventListener('message',e=>{
+  if(e.data==='wallet-clean-old'){e.waitUntil((async()=>{
+    const c=await caches.open(cacheName);
+    if(!(await Promise.all([...urls].map(u=>c.match(u)))).every(Boolean))return;
+    for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==cacheName)await caches.delete(k);
+  })());return;}
   if(e.data!=='wallet-offline-check'||!e.ports[0])return;
   e.waitUntil((async()=>{
     const c=await caches.open(cacheName);
