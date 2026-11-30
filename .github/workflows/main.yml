@@ -25,7 +25,9 @@ jobs:
           path: ~/.npm
           key: wallet-npm-${{ runner.os }}-${{ hashFiles('build.py', 'npm-sha256.json') }}
       - name: Node regressietests
-        run: node --test tests/*.test.cjs
+        run: |
+          for f in app.js backup.js barcode.js vendor/qr.js sw.js; do node --check "$f" || exit 1; done
+          node --test tests/*.test.cjs
       - name: Controleer lockbestand
         run: |
           if [ ! -f npm-sha256.json ]; then
