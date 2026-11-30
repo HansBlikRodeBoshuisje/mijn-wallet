@@ -1,0 +1,8 @@
+{
+  "@tesseract.js-data/eng@1.0.0": "c9bddf2e2f0a214ac7918f3f4a3caf45e09ce8674fe26662ae7787ac8927f7bb",
+  "@tesseract.js-data/nld@1.0.0": "db86cfd37957e5b844dfb79b47f847fdb26fc43908aa89a96bfe4ab34959e10f",
+  "@zxing/browser@0.1.5": "a81ff114e622e7cc0c63a80bfad6387c7b93f552821ffb5740b330ed435dacbb",
+  "pdfjs-dist@4.10.38": "1011b38553532d7078c59f26b15a471f8dae00f101b60e2add9b8511737a1ce0",
+  "tesseract.js-core@6.0.0": "197b53b6bc42b7270c99b079e438992096d71a2b9b8237c6349491bd22fbd5a0",
+  "tesseract.js@6.0.1": "4a208f2560a527ea9fc339ba2fdf125c13bca6638c194a149379601a1418d0ed"
+}
