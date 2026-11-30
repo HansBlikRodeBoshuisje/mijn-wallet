@@ -1,4 +1,4 @@
-# Mijn Wallet 4.1 — testrelease
+# Mijn Wallet 4.2 — herstelrelease
 
 Installeer via hetzelfde GitHub Pages-adres als versie 3.0. Alle fotoherkenning, PDF-weergave en kaartopslag gebeuren lokaal. Geen account of cloudopslag voor kaartgegevens. Eenmalig internet nodig voor de app en herkenningsbestanden. Wacht bij Instellingen > Offline status en updates op bevestiging, sluit de app en open opnieuw.
 
@@ -12,3 +12,12 @@ Installeer via hetzelfde GitHub Pages-adres als versie 3.0. Alle fotoherkenning,
 
 ## Build en CI
 Node 22 en Python 3. `node --test tests/*.test.cjs`. `python3 build.py` bouwt dist/ met lokale bibliotheken. npm tarballs exact gepind en vóór extractie geverifieerd via npm-sha256.json. De core-versie wordt afgeleid uit de dependency van de gekozen tesseract.js-release. Bij een ontbrekend lockbestand genereert `python3 build.py --candidate-lock` uitsluitend een kandidaat; commit na controle. CI publiceert uitsluitend bij succesvolle build en uitsluitend vanaf main. De npm-cache wordt hergebruikt; de tarballs worden ook bij cache-hit gecontroleerd.
+
+## Herstelpunten uit acceptatietest 4.1
+- Eén knop Afbeelding of PDF toevoegen opent de bronkeuze; dezelfde knop is beschikbaar voor elke volgende afbeelding.
+- Elke afbeelding heeft een eigen herkenningsresultaat. De originele resolutie wordt eerst gescand, met rotatie, contrast en schaal als fallback. Bij meerdere gevonden codes moet een keuze worden gemaakt. Als herkenning niet lukt, blijft de code leeg of wordt een uit tekst gelezen nummer als zodanig gemarkeerd. Voor eerder opgeslagen tickets met meerdere afbeeldingen: scan elke afbeelding opnieuw of bevestig de code handmatig. Identieke codes geven een waarschuwing. Niet-bevestigde codes worden bij meerdere afbeeldingen niet als digitale ticketcode getoond. Ondersteunde reproduceerbare formaten blijven QR, Code 128, EAN-8 en EAN-13, max. 500 tekens. Een gevonden code garandeert geen geldigheid bij een toegangspoort.
+- Camerafoto's worden automatisch uitgesneden als vier voldoende duidelijke randen worden gevonden. Bij twijfel blijft het gehele beeld behouden. De oorspronkelijke (gecomprimeerde) foto blijft na uitsnijden beschikbaar voor correctie. Scheve of slecht contrasterende kaarten kunnen nog handmatige correctie vereisen.
+- Organisatienaam alleen bij bekende patronen of expliciete organisatievermelding. Onzekere OCR-tekst wordt niet als naam ingevuld.
+- Automatische herstelkopie bij eerste opening van 4.2, lokaal teruggelezen en voorzien van SHA-256-controle. Het startscherm toont datum en aantal kaarten totdat de gebruiker de melding sluit. De kopie blijft in Instellingen downloadbaar. Dit is geen automatische externe download; browsergegevens wissen kan ook de lokale herstelkopie wissen.
+- In kaart wijzigen staat per foto een knop om alleen de foto te verwijderen met behoud van de gecontroleerde code. Fotoafmetingen (voor nieuwe foto's) en geschatte bestandsgrootte worden getoond. Originele foto wordt daarbij ook verwijderd; back-ups van voor de wijziging kunnen haar nog bevatten.
+- De technische regressietests gebruiken gesimuleerde scans om onafhankelijke codes te controleren; fysieke scanherkenning en camera-uitsnijden blijven onderdeel van de acceptatietest op Android.
