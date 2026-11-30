@@ -2,13 +2,15 @@ name: Wallet bouwen en publiceren
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: wallet-pages
+  group: wallet-pages-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
@@ -18,13 +20,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: wallet-npm-${{ runner.os }}-${{ hashFiles('build.py', 'npm-sha256.json') }}
+      - name: Node regressietests
+        run: node --test tests/*.test.cjs
+      - name: Controleer lockbestand
+        run: |
+          if [ ! -f npm-sha256.json ]; then
+            python3 build.py --candidate-lock
+            cat npm-sha256.candidate.json
+            echo "Commit eerst de gecontroleerde SHA-256-lock; publicatie geblokkeerd."
+            exit 1
+          fi
       - name: Alle lokale herkenningsbestanden ophalen
         run: python3 build.py
       - uses: actions/configure-pages@v5
+        if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -34,4 +53,3 @@ jobs:
       - name: Publiceren
         id: deployment
         uses: actions/deploy-pages@v4
-
