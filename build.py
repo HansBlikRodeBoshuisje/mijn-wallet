@@ -62,7 +62,7 @@ def build(candidate=False):
     if not candidate:
         if OUT.exists(): shutil.rmtree(OUT)
         OUT.mkdir()
-        for f in ['index.html','app.js','app.css','barcode.js','backup.js','manifest.webmanifest','sw.js','icon-192.png','icon-512.png','LICENSE-QR.txt','vendor/qr.js']:
+        for f in ['index.html','app.js','app.css','barcode.js','backup.js','wallet44.js','pdf44.js','manifest.webmanifest','sw.js','icon-192.png','icon-512.png','LICENSE-QR.txt','vendor/qr.js']:
             (OUT/f).parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(ROOT/f,OUT/f)
     actual={}

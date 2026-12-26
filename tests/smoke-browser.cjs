@@ -1,0 +1,24 @@
+const {chromium}=require('playwright-core');const assert=require('node:assert/strict');const fs=require('node:fs');
+(async()=>{let browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});let context=await browser.newContext({viewport:{width:393,height:873},isMobile:true,hasTouch:true,acceptDownloads:true});let page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')console.log('console',m.text())});page.on('dialog',d=>d.accept());try{
+ page.setDefaultTimeout(60000);await page.goto('http://127.0.0.1:8765/LICENSE-QR.txt');
+ await page.evaluate(async()=>{await new Promise((ok,no)=>{let r=indexedDB.open('mijn-wallet-v2',1);r.onupgradeneeded=()=>r.result.createObjectStore('wallet');r.onsuccess=()=>{let db=r.result,t=db.transaction('wallet','readwrite');t.objectStore('wallet').put([{id:'old',name:'Oude kaart',category:'Klantenkaart',color:'#245c91',number:'SAVED-OLD-CODE',kind:'qr',photo:'',pages:[]}],'cards');t.oncomplete=()=>{db.close();ok()};t.onerror=no};r.onerror=no})});
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#add').waitFor();await page.waitForFunction(()=>!document.getElementById('add').disabled);
+ assert.ok(await page.getByText('Oude kaart',{exact:true}).isVisible());
+ await page.locator('#recoveryDismiss').click();
+ await page.locator('#add').click();await page.locator('#name').fill('Evenement test');await page.locator('#category').selectOption('Ticket');await page.locator('#kind').selectOption('qr');await page.locator('#number').fill('EIGEN-TICKET-123');await page.locator('#validUntil').fill('2099-12-31');await page.locator('#datesConfirmed').check();await page.locator('#save').click();await page.locator('#detail').waitFor({state:'visible'});
+ assert.equal(await page.locator('#detailCode svg').count(),0);
+ await page.locator('#showScan').click();await page.locator('#scanDialog').waitFor({state:'visible'});assert.ok(await page.locator('#detailCode svg').count());await page.locator('#hideScan').click();assert.equal(await page.locator('#detailCode svg').count(),0);
+ let download=page.waitForEvent('download');await page.locator('#exportPdf').click();let file=await download;await file.saveAs('/tmp/wallet44-smoke.pdf');const pdf=fs.readFileSync('/tmp/wallet44-smoke.pdf');assert.ok(pdf.length>1000&&pdf.subarray(0,8).toString()==='%PDF-1.4');
+ await page.locator('#archiveCard').click();await page.locator('#detail').waitFor({state:'hidden'});assert.equal(await page.locator('#cards .tile').filter({hasText:'Evenement test'}).count(),0);
+ await page.locator('#archiveView').click();await page.getByRole('button',{name:/Evenement test/}).click();await page.locator('#archiveCard').click();await page.locator('#detail').waitFor({state:'hidden'});await page.locator('#archiveView').click();
+ assert.ok(await page.getByRole('button',{name:/Evenement test/}).isVisible());
+ await page.locator('#settings').click();await page.locator('#enableVault').click();await page.locator('#backupPassword').fill('Test-wachtwoord-12345');await page.locator('#confirmPassword').fill('Test-wachtwoord-12345');await page.locator('#passwordForm button[type=submit]').click();await page.locator('#lockNow').waitFor({state:'visible'});
+ const entries=await page.evaluate(async()=>rawEntries());assert.ok(entries.some(([k,v])=>k==='vault-config-v44'&&v.salt));assert.ok(entries.some(([k,v])=>k==='vault-v44:cards'&&v.format==='wallet-vault-record-v1'));assert.ok(entries.some(([k,v])=>k==='vault-v44:migration-v44'&&v.format==='wallet-vault-record-v1'));assert.ok(!JSON.stringify(entries).includes('SAVED-OLD-CODE'));assert.ok(!entries.some(([k])=>k==='cards'));
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await context.setOffline(true);
+ await page.locator('#lockNow').click();await page.locator('#unlockWallet').waitFor({state:'visible'});assert.equal(await page.locator('#cards .tile').count(),0);
+ await page.locator('#unlockWallet').click();await page.locator('#backupPassword').fill('wrong-password');await page.locator('#passwordForm button[type=submit]').click();await page.waitForFunction(()=>document.getElementById('notice').textContent.includes('Onjuist'));assert.equal(await page.locator('#cards .tile').count(),0);
+ await page.locator('#unlockWallet').click();await page.locator('#backupPassword').fill('Test-wachtwoord-12345');await page.locator('#passwordForm button[type=submit]').click();await page.getByRole('button',{name:/Oude kaart/}).waitFor();assert.ok(await page.getByRole('button',{name:/Evenement test/}).isVisible());
+ 
+ assert.deepEqual(errors,[]);console.log('PASS browser: migration, hide/reveal, PDF, archive/restore, vault/encrypted snapshots, wrong password, offline restart, both existing cards retained');
+ }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
