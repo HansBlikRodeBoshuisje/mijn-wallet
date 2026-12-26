@@ -1,5 +1,7 @@
 # Mijn Wallet 4.4 — privacy en kaartbeheer
 
+**Auteur:** Hans Blik ([@HansBlikRodeBoshuisje](https://github.com/HansBlikRodeBoshuisje)) · offline-first PWA, alle gegevens lokaal
+
 Versie 4.4 gaat rechtstreeks verder vanaf 4.2 (4.3 is niet gepubliceerd). Open dezelfde geïnstalleerde PWA of hetzelfde GitHub Pages-adres. Maak tevoren een gecontroleerde externe back-up; wis geen browsergegevens en installeer niet opnieuw. Eerste opening maakt een nieuwe gecontroleerde herstelkopie (v44), bestaande kaarten blijven in dezelfde IndexedDB. Volledige app en herkenning werken na installatie offline.
 
 ## Nieuwe functies in 4.4 (scope issue #4)
