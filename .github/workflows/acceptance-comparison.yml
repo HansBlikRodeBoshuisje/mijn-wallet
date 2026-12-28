@@ -1,0 +1,53 @@
+name: Wallet acceptatietest vergelijking (geen publicatie)
+on:
+  push:
+    branches:
+      - 'test/acceptatie-4-4-vergelijking-20261228'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: ChatGPT
+            ref: 61cbb602e3938bd410d53048c1ccdf731bc61b0e
+          - variant: Mistral
+            ref: 726f2567b59622ddc626bf19a0511f653602ef79
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: harness
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+          path: tested
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Node regressietests
+        continue-on-error: true
+        working-directory: tested
+        run: node --test tests/*.test.cjs
+      - name: Bouw offline versie
+        working-directory: tested
+        run: python3 build.py
+      - name: Onafhankelijke browsertests met fictieve kaarten
+        env:
+          WALLET_VARIANT: ${{ matrix.variant }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wallet-browser" --no-save --no-package-lock --ignore-scripts playwright-core@1.58.2
+          export NODE_PATH="$RUNNER_TEMP/wallet-browser/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROME_BIN"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory tested/dist > "$RUNNER_TEMP/wallet-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid 2>/dev/null || true' EXIT
+          sleep 1
+          node harness/tests/acceptance-comparison.cjs
